@@ -1,5 +1,7 @@
 using System.IO;
 using System.Text;
+using NUnit.Framework.Constraints;
+using UnityEditor;
 using UnityEngine;
 
 public class ExperimentLogger
@@ -15,32 +17,34 @@ public class ExperimentLogger
     public static void AppendToCSV(string[] rowData)
     {
         string filePath = GetFilePath();
+        Debug.Log(filePath);
 
         string directoryPath = Path.GetDirectoryName(filePath);
-        if(!Directory.Exists(directoryPath))
+        if (!Directory.Exists(directoryPath))
         {
             Directory.CreateDirectory(directoryPath);
         }
 
-        bool fileExists = File.Exists(filePath);
+        bool exists = File.Exists(filePath);
 
-        using (StreamWriter writer = new StreamWriter(filePath, true, Encoding.UTF8))
+        using (StreamWriter writer = new StreamWriter(filePath, append: true, Encoding.UTF8))
         {
-            if(!fileExists)
+            if(!exists)
             {
-                writer.WriteLine("participant_id, condition, task, time_s");
-
-                for (int i = 0; i < rowData.Length; i++)
-                {
-                    if(rowData[i].Contains(",") || rowData[i].Contains("\""))
-                    {
-                        rowData[i] = $"\"{rowData[i].Replace("\"", "\"\"")}\"";
-                    }
-                }
-
-                string line = string.Join(",", rowData);
-                writer.WriteLine(line);    
+                writer.WriteLine("participant_id,condition,task,time_s");
             }
+
+            for (int i = 0; i < rowData.Length; i++)
+            {
+                if (rowData[i].Contains(",") || rowData[i].Contains("\""))
+                {
+                    rowData[i] = $"\"{rowData[i].Replace("\"", "\"\"")}\"";
+                }
+            }
+
+            string line = string.Join(",", rowData);
+            writer.WriteLine(line);
+            Debug.Log("Time Logged");
         }
     }
 }

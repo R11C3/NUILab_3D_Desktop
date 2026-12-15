@@ -2459,7 +2459,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ExperimentManager
   participantId: P01
-  condition: 0
+  condition: 1
   soloTasks:
   - {fileID: 11400000, guid: 19e03c77a08fceb41bda9c0ee55de351, type: 2}
   - {fileID: 11400000, guid: 6b7e857565e52404abc323473e61fe50, type: 2}
