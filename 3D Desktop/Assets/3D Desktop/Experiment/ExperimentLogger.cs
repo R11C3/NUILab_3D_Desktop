@@ -28,7 +28,7 @@ public class ExperimentLogger
         {
             if(!fileExists)
             {
-                writer.WriteLine("ParticipantID, Time, TaskNumber");
+                writer.WriteLine("participant_id, condition, task, time_s");
 
                 for (int i = 0; i < rowData.Length; i++)
                 {

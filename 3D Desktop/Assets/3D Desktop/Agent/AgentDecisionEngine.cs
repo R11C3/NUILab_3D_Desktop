@@ -6,8 +6,6 @@ public enum AgentAction
     None,
     SuggestNavigation,
     HighlightTarget,
-    OpenTargetFolder,
-    ExplainTask,
     CelebrateCompletion
 }
 
@@ -68,15 +66,9 @@ public class AgentDecisionEngine : MonoBehaviour
     {
         if (!IsAgentActive())
             return;
-
-        if (taskCompleted || targetFound)
-            return;
-
-        if (Time.time - lastInteractionTime >=
-            inactivityThreshold)
-        {
-            TryAction(AgentAction.ExplainTask);
-        }
+        
+        TryAction(AgentAction.SuggestNavigation);
+        TryAction(AgentAction.HighlightTarget);
     }
 
     private bool IsAgentActive()
@@ -86,24 +78,6 @@ public class AgentDecisionEngine : MonoBehaviour
                 ExperimentCondition.AgentAssisted &&
             experimentManager.State ==
                 ExperimentState.Running;
-    }
-
-    private void HandleFolderOpened(string folderId)
-    {
-        lastInteractionTime = Time.time;
-
-        if (!IsAgentActive())
-            return;
-
-        if (knowledge == null ||
-            experimentManager.CurrentTask == null)
-            return;
-
-        if (observer.WrongFolderCount >=
-            wrongFolderThreshold)
-        {
-            TryAction(AgentAction.HighlightTarget);
-        }
     }
 
     private void HandleFileGrabbed(string fileId)
@@ -127,11 +101,10 @@ public class AgentDecisionEngine : MonoBehaviour
 
     private void TryAction(AgentAction action)
     {
-        if (Time.time - lastActionTime < actionCooldown)
-            return;
+        // if (Time.time - lastActionTime < actionCooldown)
+        //     return;
 
-        lastActionTime = Time.time;
-        lastAction = action;
+        // lastActionTime = Time.time;
 
         ExecuteDecision(action);
     }
@@ -149,16 +122,8 @@ public class AgentDecisionEngine : MonoBehaviour
                 message = "I noticed you may be having trouble locating the file. I've highlighted the relevant location.";
                 break;
 
-            case AgentAction.OpenTargetFolder:
-                message = "I've opened the folder that contains your target file.";
-                break;
-
-            case AgentAction.ExplainTask:
-                message = "I noticed you haven't made progress recently. Remember, you're looking for the file specified in your current task.";
-                break;
-
             case AgentAction.SuggestNavigation:
-                message = "I think another folder may be more relevant to your current task.";
+                message = "Here is the file path to your target file.";
                 break;
 
             case AgentAction.CelebrateCompletion:
@@ -200,7 +165,7 @@ public class AgentDecisionEngine : MonoBehaviour
         if (task == null || string.IsNullOrEmpty(task.targetId))
             return;
 
-        actionController.ShowTaskTarget(task.targetId);
+        actionController.ShowTaskTarget(task.targetId, "Here is the file path to your target file.");
     }
 
     private void OnTaskCompleted(ExperimentTask task)

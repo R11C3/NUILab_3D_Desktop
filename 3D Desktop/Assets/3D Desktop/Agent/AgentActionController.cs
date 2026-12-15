@@ -1,40 +1,42 @@
 
+using System;
+using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 public class AgentActionController : MonoBehaviour
 {
     public AgentKnowledge knowledge;
     public AgentUI agentUI;
+    public ExperimentManager experimentManager;
+    private List<AIHighlight> activeHighlights = new();
 
     public void PerformAction(
         AgentAction action,
         string message = "")
     {
+        if(experimentManager.State != ExperimentState.Running)
+            return;
         switch (action)
         {
             case AgentAction.HighlightTarget:
-                HighlightTarget();
-                break;
-
-            case AgentAction.OpenTargetFolder:
-                OpenTargetFolder();
+                HighlightPath(knowledge.FindFilePath(experimentManager.CurrentTask.targetId));
                 break;
 
             case AgentAction.SuggestNavigation:
-            case AgentAction.ExplainTask:
-                agentUI.DisplayResponse(message);
+                ShowTaskTarget(experimentManager.CurrentTask.targetId, message);
                 break;
 
             case AgentAction.CelebrateCompletion:
                 agentUI.DisplayResponse(
-                    "The task has been completed. " +
+                    message +
                     "I'm ready for the next task."
                 );
                 break;
         }
     }
 
-    public void ShowTaskTarget(string targetFileName)
+    public void ShowTaskTarget(string targetFileName, string message)
     {
         string fullPath = knowledge.FindFilePath(targetFileName);
 
@@ -50,12 +52,21 @@ public class AgentActionController : MonoBehaviour
         string displayPath = knowledge.GetDisplayPath(fullPath);
 
         agentUI.DisplayResponse(
-            "Your target file is:\n" + displayPath
+            message + "\n\n" + displayPath
         );
 
         HighlightTarget(targetFileName);
     }
 
+    private void HighlightPath(string path)
+    {
+        ClearHighlight();
+        List<String> targets = BuildTargetPath(path);
+        foreach(String target in targets)
+        {
+            HighlightTarget(target);
+        }
+    }
 
     private void HighlightTarget(string fileId)
     {
@@ -65,28 +76,66 @@ public class AgentActionController : MonoBehaviour
 
         foreach (T_Application cube in cubes)
         {
-            if (cube.fileName == fileId)
+            // Debug.Log(cube.fileName + " : " + fileId);
+            if (cube.fileName.Contains(fileId))
             {
-                // Apply your project's existing highlight effect here.
                 Debug.Log("Highlighting target: " + fileId);
-
-                // Example: call your cube's highlight method.
-                // cube.SetHighlighted(true);
+                AIHighlight target = cube.GetComponentInChildren<AIHighlight>();
+                target.SetGlow(true);
+                activeHighlights.Add(target);
 
                 break;
             }
         }
     }
 
-    private void HighlightTarget()
+    private void ClearHighlight()
     {
-        // Connect to your existing cube highlighting system.
-        Debug.Log("Agent is highlighting the target.");
+        AIHighlight[] highlights = FindObjectsByType<AIHighlight>();
+        foreach(AIHighlight obj in highlights)
+        {
+            obj.SetGlow(false);
+        }
+
+        activeHighlights.Clear();
     }
 
-    private void OpenTargetFolder()
+    public List<string> BuildTargetPath(string fullFilePath)
     {
-        // Connect to your existing folder-opening method.
-        Debug.Log("Agent is opening the target folder.");
+        List<string> targetPath = new List<string>();
+
+        string rootPath = Path.GetFullPath(
+            Path.Combine(Application.persistentDataPath, "TEST_DIRECTORY")
+        );
+
+        string targetFullPath = Path.GetFullPath(fullFilePath);
+
+        // Generate a path relative to TEST_DIRECTORY.
+        string relativePath = Path.GetRelativePath(
+            rootPath,
+            targetFullPath
+        );
+
+        // Make sure the target is inside the root directory.
+        if (relativePath == ".." ||
+            relativePath.StartsWith(".." + Path.DirectorySeparatorChar) ||
+            Path.IsPathRooted(relativePath))
+        {
+            Debug.LogError("Target is outside TEST_DIRECTORY!");
+            return targetPath;
+        }
+
+        // Split the filepath into individual folder/file names.
+        string[] segments = relativePath.Split(
+            new char[] { '/', '\\' },
+            System.StringSplitOptions.RemoveEmptyEntries
+        );
+
+        foreach (string segment in segments)
+        {
+            targetPath.Add(segment);
+        }
+
+        return targetPath;
     }
 }

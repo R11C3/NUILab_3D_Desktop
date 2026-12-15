@@ -28,7 +28,7 @@ public class Folder : T_Application
             Directory.CreateDirectory(filePath);
         }
 
-        rootFolderPath = Path.Combine(Application.persistentDataPath, "root");
+        rootFolderPath = Path.Combine(Application.persistentDataPath, "TEST_DIRECTORY");
 
         Debug.Log("Path: " + filePath);
         appName.text = fileName;
@@ -127,6 +127,7 @@ public class Folder : T_Application
         buttonHolder.SetActive(true);
         GenerateDirectoryApps();
         agentObserver.FolderOpened(fileName);
+        GetComponentInChildren<AIHighlight>().SetGlow(false);
     }
 
     public override void Deactivate()
@@ -134,5 +135,34 @@ public class Folder : T_Application
         ClearFiles();
         buttonHolder.SetActive(false);
         fileName += "\\";
+        GetComponentInChildren<AIHighlight>().SetGlow(false);
     }
+
+    public GameObject FindChildByRelativePath(string relativePath)
+{
+    string normalizedPath = relativePath.Replace('\\', '/');
+
+    foreach (GameObject obj in folderContents)
+    {
+        if (obj == null)
+            continue;
+
+        T_Application app = obj.GetComponent<T_Application>();
+
+        if (app == null)
+            continue;
+
+        string objectPath = app.baseFilePath.Replace('\\', '/');
+
+        if (string.Equals(
+            objectPath,
+            normalizedPath,
+            System.StringComparison.OrdinalIgnoreCase))
+        {
+            return obj;
+        }
+    }
+
+    return null;
+}
 }

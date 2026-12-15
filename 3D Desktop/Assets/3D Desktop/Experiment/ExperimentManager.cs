@@ -1,5 +1,6 @@
 
 using System;
+using UnityEditor.ShaderGraph.Internal;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -26,7 +27,9 @@ public class ExperimentManager : MonoBehaviour
     public ExperimentCondition condition =
         ExperimentCondition.AgentAssisted;
 
-    public ExperimentTask[] tasks;
+    public ExperimentTask[] soloTasks;
+    public ExperimentTask[] agentTasks;
+    public ExperimentTask[] currentTasks;
     int completedCount = 0;
 
     [Header("Events")]
@@ -38,7 +41,7 @@ public class ExperimentManager : MonoBehaviour
     public ExperimentState State { get; private set; }
         = ExperimentState.Ready;
 
-    public ExperimentTask CurrentTask { get; private set; }
+    public ExperimentTask CurrentTask;
 
     public int CurrentTaskIndex { get; private set; } = -1;
 
@@ -58,8 +61,8 @@ public class ExperimentManager : MonoBehaviour
 
         CurrentTaskIndex++;
 
-        if (tasks == null ||
-            CurrentTaskIndex >= tasks.Length)
+        if (soloTasks == null ||
+            CurrentTaskIndex >= soloTasks.Length)
         {
             State = ExperimentState.Finished;
             CurrentTask = null;
@@ -67,7 +70,16 @@ public class ExperimentManager : MonoBehaviour
             return;
         }
 
-        CurrentTask = tasks[CurrentTaskIndex];
+        if (condition == ExperimentCondition.Solo)
+        {
+            currentTasks = soloTasks;
+        }
+        else
+        {
+            currentTasks = agentTasks;
+        }
+
+        CurrentTask = currentTasks[CurrentTaskIndex];
 
         ElapsedSeconds = 0f;
         LastTaskDuration = 0f;
@@ -99,9 +111,33 @@ public class ExperimentManager : MonoBehaviour
         State = ExperimentState.Completed;
 
         onTaskCompleted?.Invoke(CurrentTask);
-        completedCount++;
+        ++completedCount;
+        int conditionNumber;
+        if(condition == ExperimentCondition.Solo)
+        {
+            conditionNumber = 1;
+        }
+        else
+        {
+            conditionNumber = 2;
+        }
 
-        string[] csv = {participantId, LastTaskDuration.ToString(), completedCount.ToString()};
+        T_Application[] cubes =
+            FindObjectsByType<T_Application>();
+
+        foreach(T_Application app in cubes)
+        {
+            if(!app.fileName.Contains("TEST_DIRECTORY"))
+            {
+                Destroy(app.gameObject);
+            }
+            else
+            {
+                app.Activate();
+            }
+        }
+
+        string[] csv = {participantId, conditionNumber.ToString(), completedCount.ToString(), ((int)LastTaskDuration).ToString()};
 
         ExperimentLogger.AppendToCSV(csv);
     }

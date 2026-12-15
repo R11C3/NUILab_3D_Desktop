@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a3ea0dcf477acf4e8ed94bb303eac6f, type: 3}
   m_Name: Find File Summer Vacation
   m_EditorClassIdentifier: Assembly-CSharp::ExperimentTask
-  taskId: 01
+  taskId: 001
   instruction: Please find the file "Summer Vacation" and put it into the highlighted region
   targetId: Summer Vacation.txt
   goal: 0
